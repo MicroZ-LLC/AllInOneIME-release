@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "repos": {
+    "app": "MicroZ-LLC/AllInOneIME",
+    "core": "MicroZ-LLC/AllInOneIME-Core",
+    "release": "MicroZ-LLC/AllInOneIME-release",
+    "languages": "MicroZ-LLC/AllInOneIME-languages"
+  },
+  "team_id": "9SR8N3UD5Y",
+  "developer_id_cert_sha1": "0B26A0CC219F9C8431FCF40CF475F3E8BA1CEC80",
+  "cert_min_days_left": 7,
+  "manifest_public_key": "+zppTAxWuTfrxrrxaK1aSQUv9fGX/A2gSeIImImme14=",
+  "manifest_url": "https://allinoneime.com/update-v2.json",
+  "release_download_prefix": "https://github.com/MicroZ-LLC/AllInOneIME/releases/download/",
+  "release_page_prefix": "https://github.com/MicroZ-LLC/AllInOneIME/releases/tag/",
+  "xcode": {
+    "runs_on": "xcode-27",
+    "developer_dir": "/Applications/Xcode_27.1.app/Contents/Developer"
+  },
+  "quality_gate": {
+    "check_name": "Quality gate",
+    "app_id": 15368,
+    "workflow_path": ".github/workflows/quality.yml",
+    "app_run_must_succeed": true,
+    "core_run_must_succeed": false,
+    "app_required_jobs": {
+      "Quality gate: lint": [],
+      "Quality gate: mac-test": ["make test-mac, offline", "make update-test, offline"]
+    },
+    "core_required_jobs": {
+      "Quality gate: lint": [],
+      "Quality gate: core-test (macOS)": []
+    }
+  },
+  "source_files": {
+    "package_swift": "Package.swift",
+    "package_resolved": "Package.resolved",
+    "core_identity": "allinoneime-core",
+    "core_version_file": "Sources/AllInOneIMECore/AppVersion.swift",
+    "info_plists": {
+      "ime": "Resources/Info.plist",
+      "settings": "Resources/Settings-Info.plist",
+      "installer": "Resources/Installer-Info.plist"
+    },
+    "app_entitlements": "Resources/AllInOneIME.entitlements",
+    "changelog_en": "CHANGELOG.md",
+    "changelog_zh": "CHANGELOG.zh-CN.md",
+    "changes_dir": "changes",
+    "makefile": "Makefile"
+  },
+  "bundles": {
+    "ime": {
+      "path": "payload/AllInOneIME.app",
+      "bundle_id": "com.allinoneime.inputmethod.AllInOneIME",
+      "executable": "AllInOneIME"
+    },
+    "settings": {
+      "path": "payload/AllInOneIME Settings.app",
+      "bundle_id": "com.allinoneime.settings",
+      "executable": "AllInOneIMESettings"
+    },
+    "installer": {
+      "path": "installer/Install AllInOneIME.app",
+      "bundle_id": "com.allinoneime.installer",
+      "executable": "AllInOneIMEInstaller"
+    }
+  },
+  "provisioning_profile": {
+    "path": "payload/AllInOneIME.app/Contents/embedded.provisionprofile",
+    "sha256": "bea42927b3fecee2cf87567c7ec28baddb9a9137c3a916ff18bc32f9b4ad7354"
+  },
+  "macho": {
+    "required_archs": ["arm64", "x86_64"],
+    "allowed": [
+      "payload/AllInOneIME.app/Contents/MacOS/AllInOneIME",
+      "payload/AllInOneIME.app/Contents/Frameworks/librime.1.dylib",
+      "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-lua.dylib",
+      "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-octagram.dylib",
+      "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-predict.dylib",
+      "payload/AllInOneIME Settings.app/Contents/MacOS/AllInOneIMESettings",
+      "installer/Install AllInOneIME.app/Contents/MacOS/AllInOneIMEInstaller"
+    ],
+    "exec_bit_allowed": []
+  },
+  "signing_order": [
+    { "path": "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-lua.dylib", "entitlements": null },
+    { "path": "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-octagram.dylib", "entitlements": null },
+    { "path": "payload/AllInOneIME.app/Contents/Frameworks/rime-plugins/librime-predict.dylib", "entitlements": null },
+    { "path": "payload/AllInOneIME.app/Contents/Frameworks/librime.1.dylib", "entitlements": null },
+    { "path": "payload/AllInOneIME.app/Contents/MacOS/AllInOneIME", "entitlements": null },
+    { "path": "payload/AllInOneIME.app", "entitlements": "entitlements/AllInOneIME.plist", "entitlement_der": true },
+    { "path": "payload/AllInOneIME Settings.app/Contents/MacOS/AllInOneIMESettings", "entitlements": null },
+    { "path": "payload/AllInOneIME Settings.app", "entitlements": null },
+    { "step": "payload-zip" },
+    { "path": "installer/Install AllInOneIME.app/Contents/MacOS/AllInOneIMEInstaller", "entitlements": null },
+    { "path": "installer/Install AllInOneIME.app", "entitlements": null },
+    { "step": "dmg" }
+  ],
+  "profile_entitlement_keys": [
+    "com.apple.application-identifier",
+    "com.apple.developer.team-identifier",
+    "keychain-access-groups"
+  ],
+  "forbidden_entitlements": [
+    "com.apple.security.cs.allow-dyld-environment-variables",
+    "com.apple.security.cs.disable-library-validation",
+    "com.apple.security.cs.allow-unsigned-executable-memory",
+    "com.apple.security.cs.allow-jit",
+    "com.apple.security.cs.disable-executable-page-protection",
+    "com.apple.security.get-task-allow"
+  ],
+  "forbidden_info_keys": ["LSEnvironment"],
+  "parts_top_level": ["build-info.json", "payload", "installer", "dmg-stage"],
+  "dmg": {
+    "volume_name": "AllInOneIME {version}",
+    "stage_files": [
+      "Read Me 安装说明.txt",
+      "LICENSE.txt",
+      "LICENSE-GPL-3.0.txt",
+      "LICENSE-Zhuyin-data-LGPL-3.0.txt",
+      "LICENSE-Wubi-data-LGPL-3.0.txt",
+      "THIRD_PARTY_NOTICES.md",
+      ".VolumeIcon.icns"
+    ]
+  },
+  "assets": {
+    "dmg": "AllInOneIME-{version}.dmg",
+    "dmg_sha256": "AllInOneIME-{version}.dmg.sha256",
+    "zip": "AllInOneIME-{version}-update.zip",
+    "manifest": "update-v2.json",
+    "manifest_sig": "update-v2.json.sig",
+    "sign_info": "sign-info.json"
+  },
+  "summary": {
+    "min_chars": 10,
+    "max_chars": 300,
+    "en_prefix": "**New:** ",
+    "zh_prefix": "**新功能：** "
+  },
+  "artifact_retention_days": 30,
+  "poll_minutes": 15,
+  "manifest_max_bytes": 65536,
+  "archive_max_bytes": 1073741824,
+  "notary": { "key_id": "65HFK3X5GR", "issuer_id": "7300a045-fb0f-4ce0-a674-ffca8de2206b" },
+  "release_app": { "client_id": "Iv23liEpWSoESqCwzpkb", "bot_login": "allinoneime-release[bot]",
+                   "repository": "AllInOneIME" },
+  "core_public_key_file": "Sources/AllInOneIMECore/Update.swift",
+  "symlinks_allowed": {},
+  "limits": { "parts_members": 20000, "parts_total_bytes": 3221225472, "file_bytes": 1073741824,
+              "path_depth": 32, "name_bytes": 1024, "plist_bytes": 1048576, "tar_members_signed": 3 },
+  "bundles_children": { "payload": ["AllInOneIME Settings.app", "AllInOneIME.app"],
+                        "installer": ["Install AllInOneIME.app"] }
+}

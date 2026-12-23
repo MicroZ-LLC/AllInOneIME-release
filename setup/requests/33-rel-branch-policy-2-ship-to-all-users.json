@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release/environments/2-ship-to-all-users/deployment-branch-policies",
+  "body": {
+    "name": "main",
+    "type": "branch"
+  },
+  "idempotent": "only-policy"
+}

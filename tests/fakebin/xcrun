@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Fake xcrun for offline tests (see _fake.py).
+set -euo pipefail
+exec python3 -E -s "$(dirname "$0")/_fake.py" xcrun "$@"

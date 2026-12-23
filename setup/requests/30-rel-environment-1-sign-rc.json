@@ -1,0 +1,19 @@
+{
+  "method": "PUT",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release/environments/1-sign-rc",
+  "body": {
+    "wait_timer": 0,
+    "prevent_self_review": true,
+    "reviewers": [
+      {
+        "type": "User",
+        "id": @@OWNER_ID@@
+      }
+    ],
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    }
+  },
+  "idempotent": "put"
+}

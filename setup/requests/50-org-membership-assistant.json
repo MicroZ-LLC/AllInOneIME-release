@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "orgs/MicroZ-LLC/memberships/@@ASSISTANT@@",
+  "body": {
+    "role": "member"
+  },
+  "idempotent": "put"
+}

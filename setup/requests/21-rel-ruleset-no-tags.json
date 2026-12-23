@@ -1,0 +1,30 @@
+{
+  "method": "POST",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release/rulesets",
+  "body": {
+    "name": "No tags",
+    "target": "tag",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "include": [
+          "~ALL"
+        ],
+        "exclude": []
+      }
+    },
+    "rules": [
+      {
+        "type": "creation"
+      },
+      {
+        "type": "update"
+      },
+      {
+        "type": "deletion"
+      }
+    ],
+    "bypass_actors": []
+  },
+  "idempotent": "by-name"
+}
