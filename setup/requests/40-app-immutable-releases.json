@@ -1,0 +1,6 @@
+{
+  "method": "PUT",
+  "path": "repos/MicroZ-LLC/AllInOneIME/immutable-releases",
+  "body": null,
+  "idempotent": "put"
+}

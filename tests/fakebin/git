@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Counts git calls for the fault-injection tests, then runs the real git (see _fake.py).
+set -euo pipefail
+exec python3 -E -s "$(dirname "$0")/_fake.py" git "$@"

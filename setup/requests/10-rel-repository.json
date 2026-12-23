@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release",
+  "body": {
+    "has_issues": false,
+    "has_wiki": false,
+    "has_projects": false
+  },
+  "idempotent": "put"
+}

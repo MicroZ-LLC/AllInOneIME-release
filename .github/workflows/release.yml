@@ -1,0 +1,279 @@
+# The release pipeline: plan -> build -> sign [approval 1] -> verify -> ship [approval 2].
+# Bytes move as artifacts; each job checks the SHA-256 the previous trusted job wrote into its outputs.
+# One signed candidate per run: the artifact is always signed.tar and `sign` refuses if the run already has one.
+# With `archive: false` upload-artifact names the artifact after its file; `name:` states that same name.
+name: Release
+run-name: "release ${{ inputs.version }} run ${{ github.run_number }} @ ${{ inputs.commit }}"
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version, for example 0.7.9", required: true, type: string }
+      commit: { description: "R: the app's release commit (40 hex)", required: true, type: string }
+permissions: {}
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      commit: ${{ steps.plan.outputs.commit }}
+      core: ${{ steps.plan.outputs.core }}
+      build: ${{ steps.plan.outputs.build }}
+      prev_version: ${{ steps.plan.outputs.prev_version }}
+      prev_build: ${{ steps.plan.outputs.prev_build }}
+      dmg_name: ${{ steps.plan.outputs.dmg_name }}
+      zip_name: ${{ steps.plan.outputs.zip_name }}
+      min_system: ${{ steps.plan.outputs.min_system }}
+    steps:
+      - name: Fetch this repository at the run's commit
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git -C self checkout -q --detach FETCH_HEAD
+          test "$(git -C self rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Plan
+        id: plan
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -E -s self/scripts/rel.py plan --stage plan
+
+  build:
+    needs: [plan]
+    runs-on: xcode-27
+    permissions: {}
+    timeout-minutes: 150
+    outputs:
+      parts_sha256: ${{ steps.build.outputs.parts_sha256 }}
+      parts_size: ${{ steps.build.outputs.parts_size }}
+    steps:
+      - name: One build per run
+        run: |
+          if [ "${GITHUB_RUN_ATTEMPT}" != 1 ]; then echo "::error::A rebuild is a new dispatch. Dispatch release.yml again."; exit 1; fi
+      - name: Fetch this repository at the run's commit
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git -C self checkout -q --detach FETCH_HEAD
+          test "$(git -C self rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Build
+        id: build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+          BUILD: ${{ needs.plan.outputs.build }}
+        run: self/scripts/build.sh
+      - name: Upload parts.tar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts.tar
+          path: out/parts.tar
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: false
+
+  sign:
+    needs: [plan, build]
+    runs-on: xcode-27
+    environment: 1-sign-rc
+    permissions:
+      id-token: write
+      attestations: write
+      actions: read
+    timeout-minutes: 120
+    outputs:
+      signed_tar_sha256: ${{ steps.sign.outputs.signed_tar_sha256 }}
+      dmg_sha256: ${{ steps.sign.outputs.dmg_sha256 }}
+      dmg_size: ${{ steps.sign.outputs.dmg_size }}
+      zip_sha256: ${{ steps.sign.outputs.zip_sha256 }}
+      zip_size: ${{ steps.sign.outputs.zip_size }}
+      sign_info_sha256: ${{ steps.sign.outputs.sign_info_sha256 }}
+      sign_info_size: ${{ steps.sign.outputs.sign_info_size }}
+      ime_cdhash: ${{ steps.sign.outputs.ime_cdhash }}
+      settings_cdhash: ${{ steps.sign.outputs.settings_cdhash }}
+      installer_cdhash: ${{ steps.sign.outputs.installer_cdhash }}
+      notary_id: ${{ steps.sign.outputs.notary_id }}
+      signed_at: ${{ steps.sign.outputs.signed_at }}
+    steps:
+      - name: GitHub-hosted runners only
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - name: Fetch this repository at the run's commit
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git -C self checkout -q --detach FETCH_HEAD
+          test "$(git -C self rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: One candidate per run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -E -s self/scripts/rel.py one-candidate
+      - name: Download parts.tar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: parts.tar
+          path: in/
+      - name: Check the parts
+        env:
+          PARTS_SHA256: ${{ needs.build.outputs.parts_sha256 }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+        run: |
+          mkdir work
+          python3 -E -s self/scripts/rel.py parts --tar in/parts.tar --expect-sha256 "$PARTS_SHA256" --version "$VERSION" --build "$BUILD" --commit "$R" --core "$C" --out work/parts
+      - name: Sign
+        id: sign
+        env:
+          DEVID_P12_BASE64: ${{ secrets.DEVID_P12_BASE64 }}
+          DEVID_P12_PASSWORD: ${{ secrets.DEVID_P12_PASSWORD }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+        run: self/scripts/sign.sh --parts work/parts --out out
+      - name: Attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/release/*
+      - name: Clean up
+        if: always()
+        run: self/scripts/keychain.sh delete
+      - name: Upload signed.tar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed.tar
+          path: out/signed.tar
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: false
+
+  verify:
+    needs: [plan, sign]
+    runs-on: xcode-27
+    permissions: {}
+    timeout-minutes: 40
+    steps:
+      - name: Fetch this repository at the run's commit
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git -C self checkout -q --detach FETCH_HEAD
+          test "$(git -C self rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Download signed.tar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed.tar
+          path: in/
+      - name: Verify
+        env:
+          SIGNED_TAR_SHA256: ${{ needs.sign.outputs.signed_tar_sha256 }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          PREV_VERSION: ${{ needs.plan.outputs.prev_version }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+          DMG_SHA256: ${{ needs.sign.outputs.dmg_sha256 }}
+          ZIP_SHA256: ${{ needs.sign.outputs.zip_sha256 }}
+          SIGN_INFO_SHA256: ${{ needs.sign.outputs.sign_info_sha256 }}
+          IME_CDHASH: ${{ needs.sign.outputs.ime_cdhash }}
+          SETTINGS_CDHASH: ${{ needs.sign.outputs.settings_cdhash }}
+          INSTALLER_CDHASH: ${{ needs.sign.outputs.installer_cdhash }}
+        run: self/scripts/verify.sh
+      - name: Launch check
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: self/scripts/launch-check.sh
+
+  ship:
+    needs: [plan, sign, verify]
+    runs-on: ubuntu-24.04
+    environment: 2-ship-to-all-users
+    permissions:
+      actions: read
+    timeout-minutes: 45
+    concurrency:
+      group: ship
+      cancel-in-progress: false
+    steps:
+      - name: GitHub-hosted runners only
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - name: Fetch this repository at the run's commit
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git -C self checkout -q --detach FETCH_HEAD
+          test "$(git -C self rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Re-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+          BUILD: ${{ needs.plan.outputs.build }}
+        run: python3 -E -s self/scripts/rel.py plan --stage ship
+      - name: Download signed.tar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed.tar
+          path: in/
+      - name: Build the manifest
+        env:
+          SIGNED_TAR_SHA256: ${{ needs.sign.outputs.signed_tar_sha256 }}
+          ZIP_SHA256: ${{ needs.sign.outputs.zip_sha256 }}
+          ZIP_SIZE: ${{ needs.sign.outputs.zip_size }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          R: ${{ needs.plan.outputs.commit }}
+          MIN_SYSTEM: ${{ needs.plan.outputs.min_system }}
+          SIGNED_AT: ${{ needs.sign.outputs.signed_at }}
+        run: python3 -E -s self/scripts/rel.py manifest-build --tar in/signed.tar --out out/manifest
+      - name: Sign the manifest
+        env:
+          UPDATE_MANIFEST_KEY: ${{ secrets.UPDATE_MANIFEST_KEY }}
+        run: self/scripts/sign-manifest.sh out/manifest
+      - name: App client ID
+        id: clientid
+        run: |
+          if ! client_id="$(python3 -E -s self/scripts/rel.py pins-get release_app.client_id)"; then printf '%s\n' "$client_id"; exit 2; fi
+          python3 -E -s self/scripts/rel.py set-output client_id "$client_id"
+      - name: App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ steps.clientid.outputs.client_id }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: MicroZ-LLC
+          repositories: AllInOneIME
+          permission-contents: write
+          permission-workflows: write
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          R: ${{ needs.plan.outputs.commit }}
+          C: ${{ needs.plan.outputs.core }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          PREV_VERSION: ${{ needs.plan.outputs.prev_version }}
+          SIGNED_TAR_SHA256: ${{ needs.sign.outputs.signed_tar_sha256 }}
+          DMG_SHA256: ${{ needs.sign.outputs.dmg_sha256 }}
+          DMG_SIZE: ${{ needs.sign.outputs.dmg_size }}
+          ZIP_SHA256: ${{ needs.sign.outputs.zip_sha256 }}
+          ZIP_SIZE: ${{ needs.sign.outputs.zip_size }}
+          SIGN_INFO_SHA256: ${{ needs.sign.outputs.sign_info_sha256 }}
+          SIGN_INFO_SIZE: ${{ needs.sign.outputs.sign_info_size }}
+        run: python3 -E -s self/scripts/rel.py publish --tar in/signed.tar --manifest-dir out/manifest

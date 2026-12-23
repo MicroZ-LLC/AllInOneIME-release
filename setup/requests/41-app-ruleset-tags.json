@@ -1,0 +1,35 @@
+{
+  "method": "POST",
+  "path": "repos/MicroZ-LLC/AllInOneIME/rulesets",
+  "body": {
+    "name": "Tags",
+    "target": "tag",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "include": [
+          "~ALL"
+        ],
+        "exclude": []
+      }
+    },
+    "rules": [
+      {
+        "type": "creation"
+      }
+    ],
+    "bypass_actors": [
+      {
+        "actor_id": @@RELEASE_APP_ID@@,
+        "actor_type": "Integration",
+        "bypass_mode": "always"
+      },
+      {
+        "actor_id": 5,
+        "actor_type": "RepositoryRole",
+        "bypass_mode": "always"
+      }
+    ]
+  },
+  "idempotent": "by-name"
+}

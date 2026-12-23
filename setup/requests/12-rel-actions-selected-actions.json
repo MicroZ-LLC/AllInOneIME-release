@@ -1,0 +1,10 @@
+{
+  "method": "PUT",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release/actions/permissions/selected-actions",
+  "body": {
+    "github_owned_allowed": true,
+    "verified_allowed": false,
+    "patterns_allowed": []
+  },
+  "idempotent": "put"
+}

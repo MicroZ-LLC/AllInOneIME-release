@@ -1,0 +1,68 @@
+{
+  "assets": {
+    "dmg": {
+      "name": "AllInOneIME-0.7.9.dmg",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size": 1
+    },
+    "zip": {
+      "name": "AllInOneIME-0.7.9-update.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size": 1
+    }
+  },
+  "build": "37",
+  "cdhashes": {
+    "ime": "1fb3fcbfbd65803ab02d23bc98e35af45a916487",
+    "installer": "3d799fc105302d62008cf3ce93072757fdeb607e",
+    "settings": "e71996b6ed9c86f7d4f26edd0f237b62b0df3858"
+  },
+  "cert_sha1": "0B26A0CC219F9C8431FCF40CF475F3E8BA1CEC80",
+  "commit": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "core": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
+  "dry_run": false,
+  "files": [
+    {
+      "mode": "0755",
+      "path": "installer",
+      "type": "dir"
+    },
+    {
+      "mode": "0755",
+      "path": "payload",
+      "type": "dir"
+    },
+    {
+      "mode": "0755",
+      "path": "payload/AllInOneIME.app",
+      "type": "dir"
+    },
+    {
+      "path": "payload/AllInOneIME.app/Contents/Frameworks/librime.dylib",
+      "target": "librime.1.dylib",
+      "type": "symlink"
+    },
+    {
+      "macho": false,
+      "mode": "0644",
+      "path": "payload/AllInOneIME.app/Contents/Info.plist",
+      "sha256": "f9dbffb3899f53d67527aa2c7da24c5d7378f519a9c8b98dec75cf7326b21f1f",
+      "size": 512,
+      "type": "file"
+    },
+    {
+      "macho": true,
+      "mode": "0755",
+      "path": "payload/AllInOneIME.app/Contents/MacOS/AllInOneIME",
+      "sha256": "6f1af2dfc4d7f16dacf404b1f6c9fd4a65cfffb8edde6dcf957463a0e41fb1ed",
+      "size": 12288,
+      "type": "file"
+    }
+  ],
+  "notary_id": "00000000-0000-4000-8000-00000000000a",
+  "run_attempt": 1,
+  "run_id": 4242,
+  "schema": 1,
+  "team_id": "9SR8N3UD5Y",
+  "version": "0.7.9"
+}

@@ -1,0 +1,9 @@
+{
+  "method": "PUT",
+  "path": "repos/MicroZ-LLC/AllInOneIME-release/actions/permissions/workflow",
+  "body": {
+    "default_workflow_permissions": "read",
+    "can_approve_pull_request_reviews": false
+  },
+  "idempotent": "put"
+}

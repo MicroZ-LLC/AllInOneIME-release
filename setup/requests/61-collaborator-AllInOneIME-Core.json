@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "repos/MicroZ-LLC/AllInOneIME-Core/collaborators/@@ASSISTANT@@",
+  "body": {
+    "permission": "push"
+  },
+  "idempotent": "put"
+}
