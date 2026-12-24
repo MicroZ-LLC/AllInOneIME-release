@@ -110,7 +110,9 @@ def app_jobs(**over) -> list:
 def core_jobs(**over) -> list:
     """The core's gate run: its Linux and Windows jobs only warn, the gate job needs the others."""
     return [job("Quality gate: lint", over.get("lint", "success")),
-            job("Quality gate: core-test (macOS)", over.get("mac", "success")),
+            job("Quality gate: core-test (macOS, tests A-M)", over.get("mac", "success")),
+            job("Quality gate: core-test (macOS, the other tests)", over.get("mac_others", "success")),
+            job("Quality gate: core-test (macOS, iOS and release builds)", over.get("mac_builds", "success")),
             job("Quality gate: core-test (Linux)", over.get("linux", "success")),
             job("Quality gate: core-test (Windows)", over.get("windows", "success")),
             job("Quality gate", over.get("gate", "success"))]
