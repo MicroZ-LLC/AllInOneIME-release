@@ -102,8 +102,16 @@ def core_run_no_conclusion(w):
     del w.K.runs[0]["conclusion"]
 
 
-def core_mac_test_missing(w):
-    w.K.runs[0]["jobs"] = [j for j in w.K.runs[0]["jobs"] if j["name"] != "Quality gate: core-test (macOS)"]
+def core_job_missing(name):
+    def change(w):
+        w.K.runs[0]["jobs"] = [j for j in w.K.runs[0]["jobs"] if j["name"] != name]
+    return change
+
+
+def core_mac_test_in_one_job(w):
+    """The core's run as it was before its macOS tests were split into three jobs."""
+    jobs = [j for j in w.K.runs[0]["jobs"] if "(macOS" not in j["name"]]
+    w.K.runs[0]["jobs"] = jobs + [W.job("Quality gate: core-test (macOS)")]
 
 
 def app_run_failed_gate_green(w):
@@ -537,12 +545,23 @@ REFUSALS = {  # name: (mutation, a substring of the expected error)
     "C not the core tip": (c_not_core_tip, "AllInOneIME-Core: release-0.7.9 is at"),
     "core gate red": (core_gate_red, "core gate:"),
     "core run failed, macOS tests failed": (core_run(mac="failure"), "core gate: MicroZ-LLC/AllInOneIME-Core: job "
-                                            "'Quality gate: core-test (macOS)' concluded failure"),
+                                            "'Quality gate: core-test (macOS, tests A-M)' concluded failure"),
+    "core run failed, the other macOS tests failed": (core_run(mac_others="failure"), "job 'Quality gate: core-test "
+                                                      "(macOS, the other tests)' concluded failure"),
+    "core run failed, macOS builds failed": (core_run(mac_builds="failure"), "job 'Quality gate: core-test (macOS, "
+                                             "iOS and release builds)' concluded failure"),
     "core run failed, lint failed": (core_run(lint="failure"), "job 'Quality gate: lint' concluded failure"),
     "core run failed, gate job failed": (core_run(gate="failure"), "job 'Quality gate' concluded failure"),
     "core run failed, gate check failed": (core_run(check="failure"), "the gate job's check run 91011 is completed, "
                                            "concluded failure"),
-    "core macOS tests missing": (core_mac_test_missing, "job 'Quality gate: core-test (macOS)' is missing"),
+    "core macOS tests A-M missing": (core_job_missing("Quality gate: core-test (macOS, tests A-M)"),
+                                     "job 'Quality gate: core-test (macOS, tests A-M)' is missing"),
+    "core other macOS tests missing": (core_job_missing("Quality gate: core-test (macOS, the other tests)"),
+                                       "job 'Quality gate: core-test (macOS, the other tests)' is missing"),
+    "core macOS builds missing": (core_job_missing("Quality gate: core-test (macOS, iOS and release builds)"),
+                                  "job 'Quality gate: core-test (macOS, iOS and release builds)' is missing"),
+    "core macOS tests in one job": (core_mac_test_in_one_job, "job 'Quality gate: core-test (macOS, tests A-M)' is "
+                                    "missing"),
     "core run without a conclusion": (core_run_no_conclusion, "latest attempt (1) is completed, concluded (not a "
                                       "status word)"),
     "core run in progress": (core_run_status("in_progress"), "latest attempt (1) is in_progress"),

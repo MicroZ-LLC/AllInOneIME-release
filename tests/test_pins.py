@@ -33,7 +33,10 @@ class Pins(unittest.TestCase):
         self.assertIs(p["quality_gate"]["app_run_must_succeed"], True)
         self.assertIs(p["quality_gate"]["core_run_must_succeed"], False)
         self.assertEqual(p["quality_gate"]["core_required_jobs"],
-                         {"Quality gate: lint": [], "Quality gate: core-test (macOS)": []})
+                         {"Quality gate: lint": [],
+                          "Quality gate: core-test (macOS, tests A-M)": [],
+                          "Quality gate: core-test (macOS, the other tests)": [],
+                          "Quality gate: core-test (macOS, iOS and release builds)": []})
 
     def test_removed_and_changed_keys(self):
         p = load_raw()
